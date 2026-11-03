@@ -7,7 +7,7 @@
 //  - API, PDF, admin etc.: não são interceptados.
 //
 // Ao mudar a lógica deste arquivo, aumente VERSION para limpar os caches antigos.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE_NAME = 'baropodometria-' + VERSION;
 
 const OFFLINE_URL = '{% url "offline" %}';
@@ -17,7 +17,9 @@ const STATIC_PREFIX = '{% get_static_prefix %}';
 const PRECACHE_URLS = [
   OFFLINE_URL,
   '{% static "core/css/style.css" %}',
+  '{% static "core/css/mobile.css" %}',
   '{% static "core/js/heatmap.js" %}',
+  '{% static "core/js/app.js" %}',
   '{% static "core/images/logo.png" %}',
   '{% static "core/images/mapa_planta_pe.png" %}',
   '{% static "core/images/icon-192x192.png" %}'
@@ -39,8 +41,12 @@ self.addEventListener('install', (event) => {
           });
         })
       )
-      .then(() => self.skipWaiting())
   );
+});
+
+// Uma versão nova fica em espera até o usuário tocar em "Atualizar" (ver app.js).
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 // 2. Ativação: remove caches de versões antigas e assume as abas abertas.

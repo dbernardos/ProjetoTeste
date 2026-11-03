@@ -170,19 +170,29 @@ def exam_detail(request, pk):
     distributions = exam.pressure_distributions.all()
     stabilometry = getattr(exam, 'stabilometry', None)
 
+    # Quantos frames cada pé tem (o botão de reprodução só aparece se houver mais de um)
+    counts = dict(exam.pressure_snapshots.values_list('side').annotate(n=Count('id')))
+    frame_count = max(counts.values(), default=0)
+
     # Último snapshot de cada pé para exibir o mapa
     left_snapshot = exam.pressure_snapshots.filter(side='L').order_by('-frame_index').first()
     right_snapshot = exam.pressure_snapshots.filter(side='R').order_by('-frame_index').first()
 
+    analyses = {fa.side: fa for fa in foot_analyses}
+
     context = {
         'exam': exam,
         'foot_analyses': foot_analyses,
+        'foot_left': analyses.get('L'),
+        'foot_right': analyses.get('R'),
         'distributions': distributions,
         'stabilometry': stabilometry,
         'left_snapshot': left_snapshot,
         'right_snapshot': right_snapshot,
         'grid_rows': settings.SENSOR_GRID_ROWS,
         'grid_cols': settings.SENSOR_GRID_COLS,
+        'pressure_max': PRESSURE_MAX_KGF,  # escala do mapa de calor (kgf/cm² = vermelho máximo)
+        'frame_count': frame_count,
     }
     return render(request, 'core/exam_detail.html', context)
 
@@ -233,6 +243,53 @@ def api_latest_snapshot(request, exam_id):
         'max_value': PRESSURE_MAX_KGF,  # escala do heatmap (kgf/cm² = cor máxima)
         'matrix': snapshot.pressure_matrix,
         'captured_at': snapshot.captured_at.isoformat(),
+    })
+
+
+@require_GET
+def api_exam_frames(request, exam_id):
+    """
+    Frames de um pé para reproduzir o exame (linha do tempo).
+    ?side=L|R  ?max=60 (até 200): se houver mais frames, devolve uma amostra uniforme.
+    """
+    exam = get_object_or_404(Exam, pk=exam_id)
+    side = request.GET.get('side', 'L')
+    if side not in ('L', 'R'):
+        return JsonResponse({'error': 'Lado inválido'}, status=400)
+
+    try:
+        limit = min(max(int(request.GET.get('max', 60)), 2), 200)
+    except ValueError:
+        limit = 60
+
+    ids = list(
+        exam.pressure_snapshots.filter(side=side)
+        .order_by('frame_index').values_list('pk', flat=True)
+    )
+    if not ids:
+        return JsonResponse({'error': 'Sem dados'}, status=404)
+
+    step = max(1, -(-len(ids) // limit))  # divisão com arredondamento para cima
+    picked = ids[::step]
+    if picked[-1] != ids[-1]:
+        picked.append(ids[-1])  # sempre inclui o último frame
+
+    snapshots = PressureSnapshot.objects.filter(pk__in=picked).order_by('frame_index')
+    return JsonResponse({
+        'exam_id': exam.id,
+        'side': side,
+        'total': len(ids),
+        'rows': settings.SENSOR_GRID_ROWS,
+        'cols': settings.SENSOR_GRID_COLS,
+        'max_value': PRESSURE_MAX_KGF,
+        'frames': [
+            {
+                'frame': snap.frame_index,
+                'captured_at': snap.captured_at.isoformat(),
+                'matrix': snap.pressure_matrix,
+            }
+            for snap in snapshots
+        ],
     })
 
 

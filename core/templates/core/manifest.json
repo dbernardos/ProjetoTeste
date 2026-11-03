@@ -1,7 +1,7 @@
 {% load static %}{
   "id": "{% url 'dashboard' %}",
   "name": "Dashboard de Baropodometria",
-  "short_name": "Baropodometria",
+  "short_name": "PalmiAI",
   "description": "Análise de pressão plantar e estabilometria",
   "lang": "pt-BR",
   "start_url": "{% url 'dashboard' %}?source=pwa",

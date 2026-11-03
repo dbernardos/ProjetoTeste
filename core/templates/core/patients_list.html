@@ -1,47 +1,48 @@
-{% extends 'core/base.html' %}
+{% extends "core/base.html" %}
 
-{% block title %}
-  Pacientes
-{% endblock %}
+{% block title %}Pacientes{% endblock %}
 
 {% block content %}
-  <div class="card">
-    <div class="page-header">
-      <h1>Pacientes</h1>
-      <a href="{% url 'patient_create' %}" class="btn btn-primary">+ Novo Paciente</a>
-    </div>
-    <br />
-    <table class="table">
-      <thead>
+<div class="page-header">
+    <h1>Pacientes</h1>
+    <a href="{% url 'patient_create' %}" class="btn btn-primary fab-mobile">+ Novo Paciente</a>
+</div>
+
+<div class="search-box">
+    <i class="bi bi-search" aria-hidden="true"></i>
+    <input type="search" id="patient-search" placeholder="Buscar paciente…" autocomplete="off"
+           aria-label="Buscar paciente" data-filter="#patients-body" data-filter-empty="#patients-empty" />
+</div>
+
+<div class="table-responsive">
+<table class="table table-cards">
+    <thead>
         <tr>
-          <th>Nome</th>
-          <th>Idade</th>
-          <th>Sexo</th>
-          <th>IMC</th>
-          <th>Exames</th>
-          <th>Ações</th>
+            <th>Nome</th>
+            <th>Idade</th>
+            <th>Sexo</th>
+            <th>IMC</th>
+            <th>Exames</th>
+            <th>Ações</th>
         </tr>
-      </thead>
-      <tbody>
+    </thead>
+    <tbody id="patients-body">
         {% for p in patients %}
-          <tr>
-            <td>
-              <a href="{% url 'patient_detail' p.pk %}">{{ p.name }}</a>
+        <tr data-filter-row>
+            <td data-label="Nome"><a href="{% url 'patient_detail' p.pk %}">{{ p.name }}</a></td>
+            <td data-label="Idade">{{ p.age }} anos</td>
+            <td data-label="Sexo">{{ p.get_gender_display }}</td>
+            <td data-label="IMC">{{ p.bmi|default:"—" }}</td>
+            <td data-label="Exames">{{ p.exam_count }}</td>
+            <td class="cell-actions">
+                <a href="{% url 'patient_edit' p.pk %}" class="btn btn-sm">Editar</a>
             </td>
-            <td>{{ p.age }}</td>
-            <td>{{ p.get_gender_display }}</td>
-            <td>{{ p.bmi|default:'—' }}</td>
-            <td>{{ p.exam_count }}</td>
-            <td>
-              <a href="{% url 'patient_edit' p.pk %}" class="btn btn-sm">Editar</a>
-            </td>
-          </tr>
+        </tr>
         {% empty %}
-          <tr>
-            <td colspan="6">Nenhum paciente cadastrado.</td>
-          </tr>
+        <tr><td colspan="6">Nenhum paciente cadastrado.</td></tr>
         {% endfor %}
-      </tbody>
-    </table>
-  </div>
+    </tbody>
+</table>
+</div>
+<p id="patients-empty" class="muted" hidden>Nenhum paciente encontrado para essa busca.</p>
 {% endblock %}

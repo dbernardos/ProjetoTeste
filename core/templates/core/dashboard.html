@@ -10,15 +10,16 @@
     <h2 class="dashboard-title">Análise de Pisada - Relatório de Pressão Plantar</h2>
 
     <div class="controls">
-      <button id="btn-start" class="btn btn-primary" type="button">▶ Iniciar Simulação</button>
-      <button id="btn-stop" class="btn btn-secondary" type="button" disabled>⏹ Parar</button>
-      <label>
-        Pé:
-        <select id="side-select">
-          <option value="L">Esquerdo</option>
-          <option value="R">Direito</option>
-        </select>
-      </label>
+      <div class="sim-actions">
+        <button id="btn-start" class="btn btn-primary" type="button" data-haptic>▶ Iniciar simulação</button>
+        <button id="btn-stop" class="btn btn-secondary" type="button" disabled data-haptic>⏹ Parar</button>
+      </div>
+
+      <div class="segmented" id="side-toggle" role="radiogroup" aria-label="Pé analisado" data-segmented data-value="L">
+        <button type="button" role="radio" aria-checked="true" class="is-active" data-value="L">Pé esquerdo</button>
+        <button type="button" role="radio" aria-checked="false" data-value="R">Pé direito</button>
+      </div>
+
       <span id="sim-status" class="sim-status" role="status">⏸ Parado</span>
 
       {% if selectable_exams %}
@@ -40,7 +41,7 @@
     <div class="grid-container">
       <!-- Painel Esquerdo: Dados do Paciente e Exame -->
       <div class="left-panel">
-        <div class="info-card">
+        <div class="info-card" data-tab-panel="exam">
           <span class="label-sm">Paciente:</span>
           <div class="val-md">{{ patient.name|default:'Nenhum paciente' }}</div>
 
@@ -61,7 +62,7 @@
           <div class="val-md val-sm">{{ exam.doctor.name|default:'--' }}</div>
         </div>
 
-        <div class="info-card">
+        <div class="info-card" data-tab-panel="pressure">
           <span class="label-sm">Métricas Pé Esquerdo:</span>
           <div class="val-md val-xs">
             {% if foot_left %}
@@ -88,9 +89,14 @@
 
       <!-- Painel Central: planta do pé + mapa de calor desenhado sobre ela -->
       <div class="heatmap-container">
+        <div class="live-row">
+          <span id="live-badge" class="live-badge">Parado</span>
+          <span class="peak-chip">Pico <strong id="live-peak">—</strong> kgf/cm²</span>
+        </div>
+
         <!-- data-image-side: de qual pé é o arquivo mapa_planta_pe.png (L ou R).
              Quando o pé selecionado for o outro, a área inteira é espelhada. -->
-        <div class="foot-grid-area" id="foot-area" data-image-side="L">
+        <div class="foot-grid-area is-loading" id="foot-area" data-image-side="L">
           <img id="foot-img" src="{% static 'core/images/mapa_planta_pe.png' %}" alt="Mapa da planta do pé" class="foot-image-bg" />
           <canvas id="heatmap-canvas" class="foot-canvas" width="520" height="840" aria-label="Mapa de calor da pressão plantar"></canvas>
         </div>
@@ -113,9 +119,16 @@
         </div>
       </div>
 
+      <!-- Abas dos detalhes (só aparecem no celular; no desktop os painéis ficam todos visíveis) -->
+      <div class="m-tabs" role="tablist" aria-label="Detalhes do exame" data-tabs data-tabs-scope=".dashboard-card">
+        <button type="button" role="tab" class="is-active" data-tab-btn="exam">Exame</button>
+        <button type="button" role="tab" data-tab-btn="pressure">Pressão</button>
+        <button type="button" role="tab" data-tab-btn="stab">Estabilometria</button>
+      </div>
+
       <!-- Painel Direito: Distribuição e Estabilometria -->
       <div class="right-panel">
-        <div class="info-card">
+        <div class="info-card" data-tab-panel="pressure">
           <span class="label-sm">Pico de Pressão Geral:</span>
           <div class="pressure-peak">
             <span id="val-pico">{% if peak_pressure %}{{ peak_pressure|floatformat:2 }}{% else %}—{% endif %}</span>
@@ -123,7 +136,7 @@
           </div>
         </div>
 
-        <div class="info-card">
+        <div class="info-card" data-tab-panel="pressure">
           <span class="label-sm">Distribuição de Pressão:</span>
           <ul class="list-items val-xs">
             {% for d in distributions %}
@@ -139,7 +152,7 @@
           </ul>
         </div>
 
-        <div class="info-card">
+        <div class="info-card" data-tab-panel="stab">
           <span class="label-sm">Estabilometria:</span>
           {% if stabilometry %}
             <ul class="list-items val-xs">
@@ -156,7 +169,7 @@
         </div>
 
         {% if exam %}
-          <a class="btn btn-action" href="{% url 'exam_report_pdf' exam.pk %}" target="_blank" rel="noopener">
+          <a class="btn btn-action" href="{% url 'exam_report_pdf' exam.pk %}" target="_blank" rel="noopener" data-haptic>
             <i class="bi bi-file-earmark-pdf"></i> Gerar Relatório PDF
           </a>
         {% else %}
@@ -172,7 +185,7 @@
     <h2>Exames Recentes</h2>
     <p class="muted">{{ total_exams }} exame{{ total_exams|pluralize }} · {{ total_patients }} paciente{{ total_patients|pluralize }}</p>
     <div class="table-responsive">
-      <table class="table">
+      <table class="table table-cards">
         <thead>
           <tr>
             <th>Paciente</th>
@@ -184,10 +197,10 @@
         <tbody>
           {% for e in recent_exams %}
             <tr>
-              <td>{{ e.patient.name }}</td>
-              <td>{{ e.get_exam_type_display }}</td>
-              <td>{{ e.exam_date|date:'d/m/Y H:i' }}</td>
-              <td>
+              <td data-label="Paciente">{{ e.patient.name }}</td>
+              <td data-label="Tipo">{{ e.get_exam_type_display }}</td>
+              <td data-label="Data">{{ e.exam_date|date:'d/m/Y H:i' }}</td>
+              <td class="cell-actions">
                 <a href="{% url 'dashboard' %}?exam={{ e.pk }}" class="btn btn-sm">Analisar</a>
                 <a href="{% url 'exam_detail' e.pk %}" class="btn btn-sm">Ver</a>
               </td>
@@ -224,11 +237,13 @@
       const ctx = canvas.getContext('2d');
       const footArea = document.getElementById('foot-area');
       const footImg = document.getElementById('foot-img');
-      const sideSelect = document.getElementById('side-select');
+      const sideToggle = document.getElementById('side-toggle');
       const examSelect = document.getElementById('exam-select');
       const frameCounter = document.getElementById('frame-counter');
       const lastUpdate = document.getElementById('last-update');
       const statusEl = document.getElementById('sim-status');
+      const liveBadge = document.getElementById('live-badge');
+      const livePeak = document.getElementById('live-peak');
       const peakEl = document.getElementById('val-pico');
       const btnStart = document.getElementById('btn-start');
       const btnStop = document.getElementById('btn-stop');
@@ -239,6 +254,9 @@
       let timer = null;
       let controller = null;
       let lastFrame = null; // { matrix, rows, cols, maxValue, placeholder } para redesenhar
+
+      const app = () => window.App || {};
+      const currentSide = () => sideToggle.dataset.value || 'L';
 
       // ---- Desenho ----
       function currentMask() {
@@ -253,6 +271,7 @@
           background: null,
           placeholder: placeholder,
         });
+        footArea.classList.remove('is-loading');
       }
 
       function renderEmpty(message = 'Aguardando dados...') {
@@ -265,6 +284,12 @@
         return peak;
       }
 
+      function setPeak(value) {
+        const text = value == null ? '—' : value.toFixed(2);
+        peakEl.textContent = text;
+        livePeak.textContent = text;
+      }
+
       // Se a imagem terminar de carregar depois do primeiro desenho, redesenha com a máscara.
       footImg.addEventListener('load', () => {
         if (lastFrame) {
@@ -274,7 +299,7 @@
 
       // ---- Lado do pé: espelha a imagem + mapa quando for o lado oposto ao do PNG ----
       function applySide() {
-        footArea.classList.toggle('mirrored', sideSelect.value !== footArea.dataset.imageSide);
+        footArea.classList.toggle('mirrored', currentSide() !== footArea.dataset.imageSide);
       }
 
       // ---- Exame salvo (quando não está simulando) ----
@@ -283,8 +308,9 @@
           renderEmpty('Nenhum exame selecionado');
           return;
         }
+        footArea.classList.add('is-loading');
         try {
-          const res = await fetch(`${CFG.snapshotUrl}?side=${sideSelect.value}`, {
+          const res = await fetch(`${CFG.snapshotUrl}?side=${currentSide()}`, {
             headers: { Accept: 'application/json' },
           });
           if (!res.ok) {
@@ -296,7 +322,7 @@
           render(data.matrix, data.rows, data.cols, data.max_value);
           frameCounter.textContent = data.frame;
           lastUpdate.textContent = new Date(data.captured_at).toLocaleTimeString();
-          peakEl.textContent = (matrixPeak(data.matrix)).toFixed(2);
+          setPeak(matrixPeak(data.matrix));
         } catch (err) {
           console.error('Erro ao carregar snapshot:', err);
           renderEmpty('Erro ao carregar dados');
@@ -307,8 +333,11 @@
       function setStatus(text, isRunning) {
         statusEl.textContent = text;
         statusEl.classList.toggle('is-running', isRunning);
+        liveBadge.textContent = isRunning ? 'Ao vivo' : 'Parado';
+        liveBadge.classList.toggle('is-live', isRunning);
         btnStart.disabled = isRunning;
         btnStop.disabled = !isRunning;
+        if (app().keepAwake) app().keepAwake(isRunning); // tela acesa enquanto roda
       }
 
       async function tick() {
@@ -329,11 +358,12 @@
           render(data.matrix, data.rows, data.cols, data.max_value);
           frameCounter.textContent = frame;
           lastUpdate.textContent = new Date().toLocaleTimeString();
-          peakEl.textContent = matrixPeak(data.matrix).toFixed(2);
+          setPeak(matrixPeak(data.matrix));
         } catch (err) {
           if (err.name === 'AbortError') return;
           console.error('Erro na simulação:', err);
           stop('⚠ Erro na simulação');
+          if (app().toast) app().toast('Falha na simulação. Verifique a conexão com o servidor.', { tone: 'warn' });
           return;
         }
 
@@ -360,7 +390,7 @@
       // ---- Eventos ----
       btnStart.addEventListener('click', start);
       btnStop.addEventListener('click', () => stop());
-      sideSelect.addEventListener('change', () => {
+      sideToggle.addEventListener('segmentchange', () => {
         applySide();
         if (!running) loadSnapshot();
       });

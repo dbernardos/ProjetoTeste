@@ -1,5 +1,4 @@
-{% load static %}
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="pt-br">
   <head>
     <meta charset="UTF-8" />
@@ -10,6 +9,7 @@
       {% endblock %}
     </title>
     <link rel="stylesheet" href="{% static 'core/css/style.css' %}" />
+    <link rel="stylesheet" href="{% static 'core/css/mobile.css' %}" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
 
     <!-- PWA -->
@@ -27,25 +27,33 @@
 
     {% endblock %}
   </head>
-  <body>
-    {% comment %} {% endcomment %}
-    <header class="header">
-      <div class="logo">
-        <img src="{% static 'core/images/logo.png' %}" alt="Logo Sistema" class="logo-img" />
-      </div>
+  <body data-sw-url="{% url 'service_worker' %}">
+    {% with current=request.resolver_match.url_name %}
+      <header class="header">
+        <div class="logo">
+          <img src="{% static 'core/images/logo.png' %}" alt="Logo Sistema" class="logo-img" />
+        </div>
 
-      <nav class="nav-capsule">
-        <a href="{% url 'patients_list' %}" class="nav-btn"><i class="bi bi-people"></i> Pacientes</a>
-        <a href="{% url 'dashboard' %}" class="nav-btn active"><i class="bi bi-activity"></i> Análise</a>
-        <a href="{% url 'history' %}" class="nav-btn"><i class="bi bi-clock-history"></i> Histórico</a>
+        <nav class="nav-capsule" aria-label="Navegação principal">
+          <a href="{% url 'patients_list' %}" class="nav-btn {% if current == 'patients_list' or current == 'patient_detail' or current == 'patient_create' or current == 'patient_edit' %}active{% endif %}"><i class="bi bi-people"></i> Pacientes</a>
+          <a href="{% url 'dashboard' %}" class="nav-btn {% if current == 'dashboard' or current == 'exam_detail' %}active{% endif %}"><i class="bi bi-activity"></i> Análise</a>
+          <a href="{% url 'history' %}" class="nav-btn {% if current == 'history' %}active{% endif %}"><i class="bi bi-clock-history"></i> Histórico</a>
+        </nav>
+
+        <div class="user-actions">
+          <span><i class="bi bi-calendar3"></i></span>
+          <span><i class="bi bi-bell"></i></span>
+          <span><i class="bi bi-person-circle"></i></span>
+        </div>
+      </header>
+
+      <!-- Barra de abas (aparece só no celular; ver mobile.css) -->
+      <nav class="tabbar" aria-label="Navegação principal">
+        <a href="{% url 'patients_list' %}" class="tabbar-item {% if current == 'patients_list' or current == 'patient_detail' or current == 'patient_create' or current == 'patient_edit' %}active{% endif %}"><i class="bi bi-people"></i><span>Pacientes</span></a>
+        <a href="{% url 'dashboard' %}" class="tabbar-item {% if current == 'dashboard' or current == 'exam_detail' %}active{% endif %}"><i class="bi bi-activity"></i><span>Análise</span></a>
+        <a href="{% url 'history' %}" class="tabbar-item {% if current == 'history' %}active{% endif %}"><i class="bi bi-clock-history"></i><span>Histórico</span></a>
       </nav>
-
-      <div class="user-actions">
-        <span><i class="bi bi-calendar3"></i></span>
-        <span><i class="bi bi-bell"></i></span>
-        <span><i class="bi bi-person-circle"></i></span>
-      </div>
-    </header>
+    {% endwith %}
 
     <main class="container">
       {% if messages %}
@@ -63,21 +71,10 @@
       <p>Baropodometria — Sistema de análise de pisada © 2026</p>
     </footer>
 
-    {# O registro do service worker fica FORA do block: páginas que sobrescrevem extra_scripts (dashboard, exame) também o registram. #}
-    <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker
-            .register("{% url 'service_worker' %}", { scope: '/' })
-            .then((registration) => {
-              console.log('Service Worker registrado com sucesso:', registration.scope)
-            })
-            .catch((error) => {
-              console.error('Falha ao registrar o Service Worker:', error)
-            })
-        })
-      }
-    </script>
+    <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+    {# app.js fica FORA do block: registra o service worker e liga abas/busca/avisos em todas as páginas. #}
+    <script src="{% static 'core/js/app.js' %}"></script>
 
     {% block extra_scripts %}
 

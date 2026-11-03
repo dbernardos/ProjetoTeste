@@ -3,8 +3,6 @@
 {% block title %}Histórico de Exames{% endblock %}
 
 {% block content %}
-
-<div class="card">
 <h1>Histórico de Exames</h1>
 
 <form method="get" class="filters">
@@ -31,7 +29,8 @@
     <button type="submit" class="btn btn-primary">Filtrar</button>
 </form>
 
-<table class="table">
+<div class="table-responsive">
+<table class="table table-cards">
     <thead>
         <tr>
             <th>Data</th>
@@ -44,11 +43,11 @@
     <tbody>
         {% for exam in exams %}
         <tr>
-            <td>{{ exam.exam_date|date:"d/m/Y H:i" }}</td>
-            <td><a href="{% url 'patient_detail' exam.patient.pk %}">{{ exam.patient.name }}</a></td>
-            <td>{{ exam.get_exam_type_display }}</td>
-            <td>{{ exam.doctor.name|default:"—" }}</td>
-            <td><a href="{% url 'exam_detail' exam.pk %}" class="btn btn-sm">Ver</a></td>
+            <td data-label="Data">{{ exam.exam_date|date:"d/m/Y H:i" }}</td>
+            <td data-label="Paciente"><a href="{% url 'patient_detail' exam.patient.pk %}">{{ exam.patient.name }}</a></td>
+            <td data-label="Tipo">{{ exam.get_exam_type_display }}</td>
+            <td data-label="Profissional">{{ exam.doctor.name|default:"—" }}</td>
+            <td class="cell-actions"><a href="{% url 'exam_detail' exam.pk %}" class="btn btn-sm">Ver</a></td>
         </tr>
         {% empty %}
         <tr><td colspan="5">Nenhum exame encontrado.</td></tr>
